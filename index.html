@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TripSplit — Offline Group Expense Tool</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2563eb">
+  <style>
+    /* =====================================================================
+       100% OFFLINE ZERO-CDN DESIGN SYSTEM (Indigo / Slate / Emerald / Purple)
+       ===================================================================== */
+    :root {
+      --primary: #4f46e5;
+      --primary-dark: #312e81;
+      --primary-light: #e0e7ff;
+      --accent: #059669;
+      --accent-dark: #047857;
+      --accent-light: #d1fae5;
+      --self: #7c3aed;
+      --self-light: #ede9fe;
+      --danger: #e11d48;
+      --danger-light: #ffe4e6;
+      --amber: #d97706;
+      --amber-light: #fef3c7;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+      padding-bottom: 100px;
+      overscroll-behavior-y: none;
+    }
+    button, input, textarea { font-family: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    .hidden { display: none !important; }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 14px; left: 50%; transform: translate(-50%, -90px);
+      background: #0f172a; color: #fff; font-size: 13px; font-weight: 600;
+      padding: 10px 18px; border-radius: 14px; box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+      z-index: 300; max-width: 92vw; text-align: center; opacity: 0;
+      transition: all 0.28s ease; pointer-events: none;
+    }
+    #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+    /* App Shell */
+    .shell { max-width: 480px; margin: 0 auto; min-height: 100vh; position: relative; }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(145deg, #1e1b4b 0%, var(--primary-dark) 45%, var(--primary) 100%);
+      color: #fff; padding: 14px 16px 18px;
+      border-bottom-left-radius: 26px; border-bottom-right-radius: 26px;
+      box-shadow: 0 6px 20px rgba(30, 27, 75, 0.22);
+      position: sticky; top: 0; z-index: 30;
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .brand-title { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .brand-sub { font-size: 11px; color: #c7d2fe; display: flex; align-items: center; gap: 5px; margin-top: 2px; }
+    .dot-online { width: 7px; height: 7px; border-radius: 50%; background: #34d399; display: inline-block; }
+
+    .identity-wrap { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .pill-admin {
+      background: rgba(251, 191, 36, 0.22); border: 1px solid rgba(251, 191, 36, 0.45);
+      color: #fde68a; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+    }
+    .pill-user {
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.28);
+      color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 4px; max-width: 130px;
+    }
+    .pill-user span.uname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-upi-mini {
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.3);
+      color: #fff; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+    }
+
+    /* Dashboard Summary Card */
+    .summary-card {
+      background: #fff; color: var(--text); border-radius: 18px;
+      padding: 14px; box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    .sum-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .sum-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .sum-balance { font-size: 19px; font-weight: 800; margin-top: 2px; }
+    .sum-balance.pos { color: var(--accent-dark); }
+    .sum-balance.neg { color: var(--danger); }
+    .sum-balance.zero { color: var(--primary); }
+    .sum-total-val { font-size: 16px; font-weight: 800; color: var(--text); text-align: right; }
+
+    .sum-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .sum-box { background: #f8fafc; border-radius: 12px; padding: 8px 10px; }
+    .sum-box.self-box { background: var(--self-light); border: 1px solid #ddd6fe; }
+    .sum-box-lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .sum-box.self-box .sum-box-lbl { color: var(--self); }
+    .sum-box-val { font-size: 14px; font-weight: 800; margin-top: 2px; color: var(--text); }
+    .sum-box.self-box .sum-box-val { color: #5b21b6; }
+
+    /* Main Content */
+    main { padding: 14px 16px; }
+    .tab-view { animation: fadeUp 0.18s ease-out; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Filter Pills */
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: #fff; color: var(--muted); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .filter-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Cards */
+    .card {
+      background: var(--card); border-radius: var(--radius); padding: 14px;
+      border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 12px;
+    }
+    .card-title { font-size: 14px; font-weight: 800; color: var(--text); margin-bottom: 4px; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+
+    /* Expense Card */
+    .exp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+    .exp-title { font-size: 14px; font-weight: 800; color: var(--text); }
+    .exp-amt { font-size: 16px; font-weight: 800; color: var(--primary-dark); white-space: nowrap; }
+    .exp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+    .badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+    .badge-upi { background: var(--primary-light); color: var(--primary); }
+    .badge-cash { background: var(--amber-light); color: #92400e; }
+    .badge-self { background: var(--self-light); color: var(--self); }
+    .badge-custom { background: #f1f5f9; color: #475569; }
+    .badge-ro { background: #f1f5f9; color: #64748b; }
+
+    .exp-split-bar {
+      background: #f8fafc; border-radius: 10px; padding: 7px 10px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px;
+    }
+    .exp-split-bar.self-bar { background: #f5f3ff; color: #5b21b6; }
+    .exp-actions {
+      margin-top: 10px; padding-top: 9px; border-top: 1px solid #f1f5f9;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .btn-sm { padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; }
+    .btn-edit { background: var(--primary-light); color: var(--primary); }
+    .btn-del { background: var(--danger-light); color: var(--danger); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 11px 14px; border-radius: 12px; font-size: 13px; font-weight: 800;
+      transition: transform 0.12s ease; width: 100%;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-soft { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+    .btn-outline-green { background: #fff; color: var(--accent-dark); border: 1.5px solid #6ee7b7; }
+    .btn-wa { background: #16a34a; color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Settlement Item */
+    .stl-item { border-radius: 14px; padding: 12px; border: 1px solid var(--border); margin-bottom: 10px; background: #f8fafc; }
+    .stl-item.me-pay { background: #fff1f2; border-color: #fecdd3; }
+    .stl-item.me-get { background: #ecfdf5; border-color: #a7f3d0; }
+    .stl-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .stl-names { font-size: 13px; font-weight: 800; }
+    .stl-amt { font-size: 15px; font-weight: 800; white-space: nowrap; }
+    .stl-amt.pay { color: var(--danger); }
+    .stl-amt.get { color: var(--accent-dark); }
+
+    /* Paid History */
+    .hist-item {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #ecfdf5; border: 1px solid #d1fae5; border-radius: 12px;
+      padding: 9px 12px; margin-bottom: 8px; font-size: 12px;
+    }
+
+    /* FAB & Bottom Nav */
+    #fabAdd {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, var(--primary) 0%, #4338ca 100%);
+      color: #fff; font-size: 14px; font-weight: 800; padding: 13px 22px;
+      border-radius: 999px; box-shadow: 0 8px 22px rgba(79, 70, 229, 0.38);
+      z-index: 40; display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    #fabAdd:active { transform: translateX(-50%) scale(0.95); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 1px solid var(--border); z-index: 40;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.04);
+    }
+    .bottom-nav-inner { max-width: 480px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); height: 62px; }
+    .nav-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font-size: 11px; font-weight: 700; color: var(--muted);
+    }
+    .nav-btn .ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--primary); font-weight: 800; }
+
+    /* Onboarding Full Screens */
+    .full-screen {
+      min-height: 100vh; background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .onboard-card {
+      background: #fff; width: 100%; max-width: 440px; border-radius: 24px;
+      padding: 22px; box-shadow: 0 20px 45px rgba(0,0,0,0.35);
+    }
+
+    /* Form Controls */
+    .field { margin-bottom: 12px; }
+    .lbl { display: block; font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 5px; }
+    .inp, .txt {
+      width: 100%; border: 1.5px solid #cbd5e1; border-radius: 12px;
+      padding: 10px 12px; font-size: 14px; font-weight: 600; color: var(--text); background: #fff;
+    }
+    .inp:focus, .txt:focus { outline: none; border-color: var(--primary); }
+    .pin-inp { text-align: center; letter-spacing: 0.45em; font-size: 20px; font-weight: 800; }
+    .err-box {
+      background: var(--danger-light); color: var(--danger); font-size: 12px; font-weight: 700;
+      padding: 8px 12px; border-radius: 10px; margin-bottom: 10px;
+    }
+
+    /* Chips */
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0;
+    }
+    .chip.selected { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .name-btn {
+      padding: 10px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: #f8fafc; font-size: 13px; font-weight: 700; color: var(--text);
+      text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .name-btn.selected { border-color: var(--primary); background: var(--primary-light); color: var(--primary-dark); }
+
+    /* Segmented Control */
+    .seg { display: grid; background: #f1f5f9; padding: 4px; border-radius: 12px; gap: 4px; }
+    .seg-2 { grid-template-columns: 1fr 1fr; }
+    .seg-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .seg-btn { padding: 8px 6px; border-radius: 9px; font-size: 11px; font-weight: 700; color: var(--muted); }
+    .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); font-weight: 800; }
+    .seg-btn.active-self { background: var(--self); color: #fff; font-weight: 800; }
+
+    /* Modals */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+      z-index: 120; display: flex; align-items: flex-end; justify-content: center;
+    }
+    .modal-bg.center { align-items: center; padding: 16px; }
+    .modal-sheet {
+      background: #fff; width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto;
+      border-top-left-radius: 24px; border-top-right-radius: 24px; padding: 18px;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.2); animation: fadeUp 0.18s ease-out;
+    }
+    .modal-dialog {
+      background: #fff; width: 100%; max-width: 380px; border-radius: 22px;
+      padding: 18px; box-shadow: 0 20px 40px rgba(0,0,0,0.28); animation: fadeUp 0.18s ease-out;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 50%; background: #f1f5f9;
+      color: #475569; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Info Box */
+    .info-box {
+      border-radius: 12px; padding: 10px 12px; font-size: 12px; font-weight: 700; line-height: 1.45;
+    }
+    .info-self { background: var(--self-light); color: #5b21b6; border: 1px solid #ddd6fe; }
+    .info-green { background: var(--accent-light); color: var(--accent-dark); }
+    .info-red { background: var(--danger-light); color: var(--danger); }
+    .info-amber { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+
+    /* Empty State */
+    .empty-state {
+      background: #fff; border-radius: 18px; padding: 28px 18px; text-align: center;
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .empty-ico { font-size: 32px; margin-bottom: 8px; }
+    .empty-txt { font-size: 13px; font-weight: 700; color: #334155; }
+
+    /* QR Box */
+    .qr-wrap {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 16px;
+      padding: 14px; margin-bottom: 12px;
+    }
+    #upiQrCanvas { background: #fff; border-radius: 10px; padding: 6px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+    /* Custom Split Row */
+    .custom-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: #fff; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 6px;
+    }
+    .custom-amt-inp {
+      width: 96px; text-align: right; padding: 5px 8px; border-radius: 8px;
+      border: 1.5px solid #cbd5e1; font-size: 13px; font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast -->
+  <div id="toast">Message</div>
+
+  <!-- ======================================================================
+       MAIN APP SHELL
+       ====================================================================== -->
+  <div id="appShell" class="shell hidden">
+
+    <!-- Sticky Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div style="min-width:0;">
+          <div class="brand-title"><span>🧳</span> <span id="headerTripName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">TripSplit</span></div>
+          <div class="brand-sub"><span class="dot-online"></span> 100% Offline • <span id="headerMemberCount">0</span> Members</div>
+        </div>
+        <div class="identity-wrap">
+          <span id="headerAdminPill" class="pill-admin hidden">Admin</span>
+          <div class="pill-user"><span>🔒</span><span id="headerUserName" class="uname">Member</span></div>
+          <button onclick="openEditMyUpiModal()" class="btn-upi-mini" title="Update My UPI ID">UPI ✏️</button>
+        </div>
+      </div>
+
+      <!-- Dashboard Summary Card -->
+      <div class="summary-card">
+        <div class="sum-top">
+          <div>
+            <div class="sum-label">Your Balance (<span id="heroUserName">Member</span>)</div>
+            <div id="heroBalance" class="sum-balance zero">Settled up ✅</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="sum-label">Group Total</div>
+            <div id="statTotalTrip" class="sum-total-val">₹0</div>
+          </div>
+        </div>
+
+        <div class="sum-grid">
+          <div class="sum-box">
+            <div class="sum-box-lbl">You Paid / Your Share</div>
+            <div class="sum-box-val"><span id="statYouPaid">₹0</span> / <span id="statYourShare">₹0</span></div>
+          </div>
+          <div class="sum-box self-box">
+            <div class="sum-box-lbl">💜 My Personal Spend</div>
+            <div id="statSelfExpense" class="sum-box-val">₹0</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main>
+
+      <!-- ==================================================================
+           TAB 1: EXPENSES
+           ================================================================== -->
+      <section id="tab-expenses" class="tab-view">
+        <div class="filter-row">
+          <button onclick="setFilter('all', this)" class="filter-pill active">All</button>
+          <button onclick="setFilter('group', this)" class="filter-pill">Group</button>
+          <button onclick="setFilter('self', this)" class="filter-pill">Personal</button>
+        </div>
+        <div id="expenseList"></div>
+      </section>
+
+      <!-- ==================================================================
+           TAB 2: SETTLE
+           ================================================================== -->
+      <section id="tab-settle" class="tab-view hidden">
+        <div class="card">
+          <div class="card-title">⚡ Smart Settlement</div>
+          <div class="card-sub">Minimal transfers needed to settle all group expenses (personal expenses excluded).</div>
+          <div id="settlementList"></div>
+
+          <div class="grid-2" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+            <button onclick="copyWhatsAppSummary()" class="btn btn-dark" style="font-size:12px; padding:10px;">📋 Copy WhatsApp Summary</button>
+            <button onclick="shareWhatsAppSummary()" class="btn btn-wa" style="font-size:12px; padding:10px;">💬 Share on WhatsApp</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">✅ Settled History</div>
+          <div id="paidHistoryList"></div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           TAB 3: SYNC
+           ================================================================== -->
+      <section id="tab-sync" class="tab-view hidden">
+
+        <!-- Admin Only Card -->
+        <div id="adminControlsCard" class="card hidden" style="background:#fffbeb; border-color:#fde68a;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <div class="card-title" style="color:#78350f; margin:0;">👑 Group Invite Link</div>
+            <span class="badge" style="background:#fde68a; color:#78350f;">Admin Only</span>
+          </div>
+          <div class="card-sub" style="color:#92400e;">Share this invite link on WhatsApp so other members can lock their names and join this trip.</div>
+          <div class="grid-2" style="margin-bottom:8px;">
+            <button onclick="shareInviteWhatsApp()" class="btn btn-wa" style="font-size:12px;">💬 Share Invite Link</button>
+            <button onclick="copyInviteLink()" class="btn btn-soft" style="font-size:12px; background:#fff;">🔗 Copy Invite Link</button>
+          </div>
+          <button onclick="openAdminEditMembersModal()" class="btn btn-soft" style="font-size:12px; background:rgba(120,53,15,0.08); color:#78350f; border:none;">
+            👥 Edit Members
+          </button>
+        </div>
+
+        <!-- WhatsApp Offline Sync Card -->
+        <div class="card">
+          <div class="card-title">🔄 Zero-Server WhatsApp Sync</div>
+          <div class="card-sub">
+            Share a sync link after adding expenses. Opening it auto-merges group expenses, settlements, and member UPI IDs. Personal expenses are never shared.
+          </div>
+
+          <button onclick="shareSyncWhatsApp()" class="btn btn-primary" style="margin-bottom:8px;">📤 Share Sync on WhatsApp</button>
+          <div class="grid-2" style="margin-bottom:14px;">
+            <button onclick="copySyncLink()" class="btn btn-soft" style="font-size:12px;">🔗 Copy Sync Link</button>
+            <button onclick="copySyncCode()" class="btn btn-soft" style="font-size:12px;">🔑 Copy Sync Code</button>
+          </div>
+
+          <div style="padding-top:12px; border-top:1px solid var(--border);">
+            <label class="lbl">📥 Paste Sync Link or Code</label>
+            <textarea id="syncPasteInput" rows="2" class="txt" style="font-size:12px; font-family:monospace; margin-bottom:8px;" placeholder="Paste #sync=... link or sync code here..."></textarea>
+            <button onclick="handleManualSyncImport()" class="btn btn-dark" style="font-size:12px;">Merge Sync Data</button>
+          </div>
+        </div>
+
+        <!-- Group Members List -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div class="card-title" style="margin:0;">👥 Group Members & UPI</div>
+            <span id="groupTripIdBadge" style="font-size:10px; font-family:monospace; color:var(--muted);">ID: ----</span>
+          </div>
+          <div id="groupMembersList"></div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Floating "+ Add Expense" Button -->
+    <button id="fabAdd" onclick="openAddExpenseModal()">＋ Add Expense</button>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button onclick="switchTab('expenses')" data-tab="expenses" class="nav-btn active">
+          <span class="ico">🧾</span><span>Expenses</span>
+        </button>
+        <button onclick="switchTab('settle')" data-tab="settle" class="nav-btn">
+          <span class="ico">⚖️</span><span>Settle</span>
+        </button>
+        <button onclick="switchTab('sync')" data-tab="sync" class="nav-btn">
+          <span class="ico">🔄</span><span>Sync</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ======================================================================
+       SCREEN 1: ADMIN SETUP (Create New Trip)
+       ====================================================================== -->
+  <div id="adminSetupScreen" class="full-screen hidden">
+    <div class="onboard-card">
+      <!-- Step 1 -->
+      <div id="adminStep1">
+        <div style="text-align:center; margin-bottom:16px;">
+          <div style="font-size:36px; margin-bottom:4px;">🧳</div>
+          <h1 style="font-size:20px; font-weight:800;">Create New Trip</h1>
+          <p style="font-size:12px; color:var(--muted); margin-top:2px;">TripSplit • 100% Offline • No Login Required</p>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Trip Name</label>
+          <input id="setupTripName" type="text" class="inp" placeholder="e.g. Goa Trip / Family Trip" />
+        </div>
+
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label class="lbl" style="margin:0;">Members (comma or new line separated)</label>
+            <span id="setupMemberCountBadge" class="badge badge-upi">0 members</span>
+          </div>
+          <textarea id="setupMembersInput" rows="5" class="txt" oninput="updateSetupMemberCount()" placeholder="Rahul, Amit, Sneha, Priya, Rohan, Neha, Vikram, Pooja, Sanket, Anjali, Nikhil, Meera, Omkar, Tanvi"></textarea>
+        </div>
+
+        <div id="adminStep1Err" class="err-box hidden"></div>
+        <button onclick="goToAdminStep2()" class="btn btn-primary">Next: Lock Admin Identity →</button>
+      </div>
+
+      <!-- Step 2 -->
+      <div id="adminStep2" class="hidden">
+        <button onclick="backToAdminStep1()" style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:10px;">← Back</button>
+        <h2 style="font-size:18px; font-weight:800; margin-bottom:4px;">Select Your Name (Admin)</h2>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">Pick your name and set a 4-Digit Secret PIN to lock this device.</p>
+
+        <div id="adminNameGrid" class="grid-2" style="max-height:150px; overflow-y:auto; margin-bottom:12px;"></div>
+
+        <div class="grid-2 field">
+          <div>
+            <label class="lbl">4-Digit Secret PIN</label>
+            <input id="adminPin1" type="password" inputmode="numeric" maxlength="4" class="inp pin-inp" placeholder="••••" />
+          </div>
+          <div>
+            <label class="lbl">Confirm PIN</label>
+            <input id="adminPin2" type="password" inputmode="numeric" maxlength="4" class="inp pin-inp" placeholder="••••" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Your UPI ID (Optional)</label>
+          <input id="adminUpi" type="text" class="inp" placeholder="e.g. rahul@okaxis" />
+        </div>
+
+        <div id="adminStep2Err" class="err-box hidden"></div>
+        <button onclick="completeAdminSetup()" class="btn btn-accent">🔒 Create Trip & Lock Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       SCREEN 2: MEMBER JOIN (Who are you?)
+       ====================================================================== -->
+  <div id="memberJoinScreen" class="full-screen hidden">
+    <div class="onboard-card">
+      <div id="memberStep1">
+        <div style="text-align:center; margin-bottom:14px;">
+          <div style="font-size:34px; margin-bottom:4px;">👋</div>
+          <div id="joinTripBadge" style="font-size:12px; font-weight:800; color:var(--primary);">Trip Invite</div>
+          <h1 style="font-size:20px; font-weight:800; margin-top:2px;">Who are you?</h1>
+          <p style="font-size:12px; color:var(--muted); margin-top:4px;">Select your name to permanently lock this device for this trip.</p>
+        </div>
+        <div id="memberJoinGrid" class="grid-2" style="max-height:52vh; overflow-y:auto;"></div>
+      </div>
+
+      <div id="memberStep2" class="hidden">
+        <button onclick="backToMemberStep1()" style="font-size:12px; font-weight:800; color:var(--primary); margin-bottom:10px;">← Change Name</button>
+        <h2 style="font-size:18px; font-weight:800;">Set 4-Digit Secret PIN</h2>
+        <p style="font-size:12px; color:var(--muted); margin:4px 0 14px;">Selected: <strong id="memberSelectedName" style="color:var(--primary);"></strong></p>
+
+        <div class="grid-2 field">
+          <div>
+            <label class="lbl">4-Digit Secret PIN</label>
+            <input id="memberPin1" type="password" inputmode="numeric" maxlength="4" class="inp pin-inp" placeholder="••••" />
+          </div>
+          <div>
+            <label class="lbl">Confirm PIN</label>
+            <input id="memberPin2" type="password" inputmode="numeric" maxlength="4" class="inp pin-inp" placeholder="••••" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="lbl">Your UPI ID (Optional — for receiving payments)</label>
+          <input id="memberUpi" type="text" class="inp" placeholder="e.g. name@okaxis" />
+        </div>
+
+        <div id="memberStep2Err" class="err-box hidden"></div>
+        <button onclick="completeMemberJoin()" class="btn btn-primary">🔒 Lock My Identity & Join</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: ADD / EDIT EXPENSE (Equal, Custom, Self Expense)
+       ====================================================================== -->
+  <div id="expenseModal" class="modal-bg hidden">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="expenseModalTitle" style="font-size:17px; font-weight:800;">Add Expense</h2>
+        <button onclick="closeModal('expenseModal')" class="modal-close">✕</button>
+      </div>
+
+      <input type="hidden" id="editExpenseId" />
+
+      <!-- Strict Paid By Lock -->
+      <div style="background:var(--primary-light); border-radius:12px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <span style="font-size:12px; font-weight:700; color:var(--primary);">Paid By (Locked)</span>
+        <span id="modalLockedPayerBadge" style="font-size:12px; font-weight:800; background:#fff; color:var(--primary-dark); padding:4px 10px; border-radius:8px;">🔒 Member</span>
+      </div>
+
+      <!-- Quick-Tap Category Chips -->
+      <div class="field">
+        <label class="lbl">Quick Category</label>
+        <div class="chip-wrap">
+          <button type="button" onclick="quickFill('Chai')" class="chip">Chai</button>
+          <button type="button" onclick="quickFill('Food')" class="chip">Food</button>
+          <button type="button" onclick="quickFill('Auto')" class="chip">Auto</button>
+          <button type="button" onclick="quickFill('Hotel')" class="chip">Hotel</button>
+          <button type="button" onclick="quickFill('Tickets')" class="chip">Tickets</button>
+          <button type="button" onclick="quickFill('Water')" class="chip">Water</button>
+          <button type="button" onclick="quickFill('Snacks')" class="chip">Snacks</button>
+          <button type="button" onclick="quickFill('Parking')" class="chip">Parking</button>
+        </div>
+      </div>
+
+      <!-- Amount + Mode -->
+      <div style="display:grid; grid-template-columns:3fr 2fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label class="lbl">Amount (₹)</label>
+          <input id="expAmount" type="number" step="0.01" min="0" placeholder="0" oninput="updateSplitPreview()" class="inp" style="font-size:19px; font-weight:800; color:var(--primary-dark);" />
+        </div>
+        <div>
+          <label class="lbl">Payment Mode</label>
+          <div class="seg seg-2" style="height:46px;">
+            <button type="button" id="modeUPI" onclick="setPayMode('UPI')" class="seg-btn active">UPI</button>
+            <button type="button" id="modeCash" onclick="setPayMode('Cash')" class="seg-btn">Cash</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="field">
+        <label class="lbl">Description</label>
+        <input id="expTitle" type="text" class="inp" placeholder="e.g. Lunch / Auto fare" />
+      </div>
+
+      <!-- 3-WAY SPLIT MODE SELECTOR -->
+      <div class="field">
+        <label class="lbl">Split Mode</label>
+        <div class="seg seg-3">
+          <button type="button" id="splitEqualBtn" onclick="setSplitMode('equal')" class="seg-btn active">Equal Split</button>
+          <button type="button" id="splitCustomBtn" onclick="setSplitMode('custom')" class="seg-btn">Custom Split</button>
+          <button type="button" id="splitSelfBtn" onclick="setSplitMode('self')" class="seg-btn">Self Expense</button>
+        </div>
+      </div>
+
+      <!-- SELF EXPENSE INFO NOTE -->
+      <div id="selfExpenseInfoBox" class="info-box info-self hidden" style="margin-bottom:14px;">
+        💜 Personal expense (Only Me). Not split with anyone, excluded from group settlements, and never included in Sync links.
+      </div>
+
+      <!-- GROUP SPLIT SECTION -->
+      <div id="groupSplitSection">
+        <div class="field">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="lbl" style="margin:0;">Split Among (<span id="selectedCount">0</span>/<span id="totalMemberCountModal">0</span>)</label>
+            <div style="display:flex; gap:6px;">
+              <button type="button" onclick="selectAllMembers()" class="btn-sm btn-edit">Select All</button>
+              <button type="button" onclick="clearAllMembers()" class="btn-sm" style="background:#f1f5f9; color:#475569;">Deselect All</button>
+            </div>
+          </div>
+          <div id="memberChipsGrid" class="chip-wrap"></div>
+        </div>
+
+        <div id="equalPreviewBox" class="info-box info-green" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <span>Per person share:</span>
+          <span id="equalPerPersonVal" style="font-size:14px; font-weight:800;">₹0</span>
+        </div>
+
+        <div id="customSplitWrap" class="hidden" style="margin-bottom:14px;">
+          <div id="customSplitList" style="max-height:160px; overflow-y:auto; background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:8px; margin-bottom:8px;"></div>
+          <div id="customStatusBar" class="info-box info-green" style="display:flex; justify-content:space-between;">
+            <span id="customStatusText">Exact match ✓</span>
+            <span id="customStatusDiff">₹0</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" onclick="saveExpense()" class="btn btn-accent">💾 Save Expense</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: PAY VIA UPI (OFFLINE QR + DIRECT APP + COPY)
+       ====================================================================== -->
+  <div id="upiModal" class="modal-bg center hidden">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800;">📱 Pay via UPI</h3>
+        <button onclick="closeModal('upiModal')" class="modal-close">✕</button>
+      </div>
+
+      <div style="background:var(--primary-light); border-radius:14px; padding:10px; text-align:center; margin-bottom:12px;">
+        <div style="font-size:12px; font-weight:700; color:var(--primary);">Paying to: <strong id="upiPayeeName"></strong></div>
+        <div id="upiPayAmount" style="font-size:24px; font-weight:800; color:var(--primary-dark); margin-top:2px;">₹0</div>
+      </div>
+
+      <div id="upiMissingAlert" class="info-box info-amber hidden" style="margin-bottom:10px; font-size:11px;">
+        ⚠️ This member hasn't added a UPI ID yet. You can enter it manually below to generate the QR code.
+      </div>
+
+      <div class="field">
+        <label class="lbl">Payee UPI ID</label>
+        <div style="display:flex; gap:6px;">
+          <input id="upiModalIdInput" type="text" class="inp" style="padding:8px 10px; font-size:13px;" placeholder="e.g. name@okaxis" />
+          <button onclick="savePayeeUpiFromModal()" class="btn btn-primary" style="width:auto; padding:8px 14px; font-size:12px;">Save</button>
+        </div>
+      </div>
+
+      <div class="qr-wrap">
+        <canvas id="upiQrCanvas" width="176" height="176"></canvas>
+        <div id="upiQrHint" style="font-size:11px; font-weight:700; color:var(--muted); margin-top:8px; text-align:center;">
+          Scan with GPay / PhonePe / Paytm
+        </div>
+      </div>
+
+      <a id="upiDirectAppLink" href="#" class="btn btn-accent" style="text-decoration:none; margin-bottom:8px;">🚀 Open UPI App</a>
+      <div class="grid-2">
+        <button onclick="copyUpiIdFromModal()" class="btn btn-soft" style="font-size:12px;">📋 Copy UPI ID</button>
+        <button onclick="copyUpiAmountFromModal()" class="btn btn-soft" style="font-size:12px;">💰 Copy Amount</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: UPDATE MY UPI ID
+       ====================================================================== -->
+  <div id="editMyUpiModal" class="modal-bg center hidden">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800;">📱 My UPI ID</h3>
+        <button onclick="closeModal('editMyUpiModal')" class="modal-close">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+        Save your UPI ID here. When you share a Sync link, other members automatically receive your UPI ID and QR code.
+      </p>
+      <div class="field">
+        <label class="lbl">Your UPI ID</label>
+        <input id="myUpiModalInput" type="text" class="inp" placeholder="e.g. rahul@okaxis" />
+      </div>
+      <button onclick="saveMyUpiFromModal()" class="btn btn-primary">🔒 Save UPI ID</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: ADMIN EDIT MEMBERS
+       ====================================================================== -->
+  <div id="adminEditMembersModal" class="modal-bg center hidden">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 style="font-size:16px; font-weight:800;">👑 Edit Members</h3>
+        <button onclick="closeModal('adminEditMembersModal')" class="modal-close">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">Add or edit member names (comma or new line separated).</p>
+      <textarea id="adminEditMembersTextarea" rows="5" class="txt" style="margin-bottom:12px;"></textarea>
+      <button onclick="saveAdminEditedMembers()" class="btn btn-primary">Save Member List</button>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL: 4-DIGIT PIN VERIFICATION
+       ====================================================================== -->
+  <div id="pinVerifyModal" class="modal-bg center hidden">
+    <div class="modal-dialog" style="max-width:320px;">
+      <div style="text-align:center; margin-bottom:12px;">
+        <div style="font-size:28px; margin-bottom:4px;">🔐</div>
+        <h3 id="pinVerifyTitle" style="font-size:16px; font-weight:800;">Enter 4-Digit PIN</h3>
+        <p id="pinVerifyDesc" style="font-size:12px; color:var(--muted); margin-top:2px;">Verify your PIN to continue</p>
+      </div>
+      <input id="pinVerifyInput" type="password" inputmode="numeric" maxlength="4" class="inp pin-inp" placeholder="••••" style="margin-bottom:8px;" />
+      <div id="pinVerifyError" class="err-box hidden" style="text-align:center;"></div>
+      <div class="grid-2" style="margin-top:10px;">
+        <button onclick="closeModal('pinVerifyModal')" class="btn btn-soft">Cancel</button>
+        <button onclick="submitPinVerification()" class="btn btn-primary">Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       APPLICATION LOGIC (100% OFFLINE, ZERO-SERVER, EMBEDDED PURE-JS QR)
+       ====================================================================== -->
+  <script>
+    /* ======================================================================
+       A. EMBEDDED 100% OFFLINE PURE-JS QR CODE GENERATOR (Byte Mode, EC-L)
+       ====================================================================== */
+    const OfflineQR = (function () {
+      const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+      let x = 1;
+      for (let i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x = (x << 1) ^ (x & 128 ? 0x11d : 0); }
+      for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+      const gfMul = (a, b) => (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+      function rsPoly(ecCount) {
+        let p = [1];
+        for (let i = 0; i < ecCount; i++) {
+          const n = new Array(p.length + 1).fill(0);
+          for (let j = 0; j < p.length; j++) { n[j] ^= p[j]; n[j + 1] ^= gfMul(p[j], EXP[i]); }
+          p = n;
+        }
+        return p;
+      }
+      function rsEncode(data, ecCount) {
+        const gen = rsPoly(ecCount), res = new Uint8Array(data.length + ecCount);
+        res.set(data);
+        for (let i = 0; i < data.length; i++) {
+          const f = res[i];
+          if (f !== 0) for (let j = 0; j < gen.length; j++) res[i + j] ^= gfMul(gen[j], f);
+        }
+        return res.slice(data.length);
+      }
+
+      const VERSIONS = [
+        null, [1,26,7,1], [2,44,10,1], [3,70,15,1], [4,100,20,1], [5,134,26,1],
+        [6,172,18,2], [7,196,20,2], [8,242,24,2], [9,292,30,2], [10,346,18,4]
+      ];
+      const ALIGN = [[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+
+      function generateMatrix(text) {
+        const bytes = new TextEncoder().encode(text);
+        let ver = 1;
+        for (; ver <= 10; ver++) {
+          const [, total, ecPer, blocks] = VERSIONS[ver];
+          if (bytes.length + (ver >= 10 ? 3 : 2) <= total - ecPer * blocks) break;
+        }
+        if (ver > 10) ver = 10;
+        const [, totalCw, ecPer, numBlocks] = VERSIONS[ver];
+        const dataCap = totalCw - ecPer * numBlocks;
+
+        const bits = [];
+        const push = (v, l) => { for (let i = l - 1; i >= 0; i--) bits.push((v >> i) & 1); };
+        push(0b0100, 4);
+        push(bytes.length, ver >= 10 ? 16 : 8);
+        for (const b of bytes) push(b, 8);
+        for (let i = 0; i < 4 && bits.length < dataCap * 8; i++) bits.push(0);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const dataCw = [];
+        for (let i = 0; i < bits.length; i += 8) {
+          let v = 0; for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+          dataCw.push(v);
+        }
+        const pads = [0xec, 0x11]; let pi = 0;
+        while (dataCw.length < dataCap) { dataCw.push(pads[pi]); pi ^= 1; }
+
+        const shortLen = Math.floor(dataCap / numBlocks), longCnt = dataCap % numBlocks;
+        const dBlks = [], eBlks = []; let off = 0;
+        for (let b = 0; b < numBlocks; b++) {
+          const len = shortLen + (b >= numBlocks - longCnt ? 1 : 0);
+          const blk = new Uint8Array(dataCw.slice(off, off + len)); off += len;
+          dBlks.push(blk); eBlks.push(rsEncode(blk, ecPer));
+        }
+
+        const finalCw = [];
+        const maxLen = shortLen + (longCnt > 0 ? 1 : 0);
+        for (let i = 0; i < maxLen; i++) for (const blk of dBlks) if (i < blk.length) finalCw.push(blk[i]);
+        for (let i = 0; i < ecPer; i++) for (const ec of eBlks) finalCw.push(ec[i]);
+
+        const size = ver * 4 + 17;
+        const mat = Array.from({ length: size }, () => new Int8Array(size));
+        const isF = Array.from({ length: size }, () => new Uint8Array(size));
+        const setF = (r, c, v) => { if (r >= 0 && r < size && c >= 0 && c < size) { mat[r][c] = v ? 1 : 0; isF[r][c] = 1; } };
+
+        const finder = (r0, c0) => {
+          for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+            const r = r0 + dr, c = c0 + dc;
+            if (r < 0 || r >= size || c < 0 || c >= size) continue;
+            const on = (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) &&
+              (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+            setF(r, c, on ? 1 : 0);
+          }
+        };
+        finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+        for (let i = 8; i < size - 8; i++) { setF(6, i, i % 2 === 0 ? 1 : 0); setF(i, 6, i % 2 === 0 ? 1 : 0); }
+        for (const r of ALIGN[ver]) for (const c of ALIGN[ver]) {
+          if (isF[r][c]) continue;
+          for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setF(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1 ? 1 : 0);
+        }
+        for (let i = 0; i < 9; i++) { setF(8, i, 0); setF(i, 8, 0); }
+        for (let i = 0; i < 8; i++) { setF(8, size - 1 - i, 0); setF(size - 1 - i, 8, 0); }
+        setF(size - 8, 8, 1);
+
+        const allBits = [];
+        for (const cw of finalCw) for (let i = 7; i >= 0; i--) allBits.push((cw >> i) & 1);
+        let bi = 0;
+        for (let right = size - 1; right >= 1; right -= 2) {
+          if (right === 6) right = 5;
+          const up = ((right + 1) & 2) === 0;
+          for (let v = 0; v < size; v++) {
+            const r = up ? size - 1 - v : v;
+            for (let j = 0; j < 2; j++) {
+              const c = right - j;
+              if (!isF[r][c]) {
+                let b = bi < allBits.length ? allBits[bi++] : 0;
+                if ((r + c) % 2 === 0) b ^= 1;
+                mat[r][c] = b;
+              }
+            }
+          }
+        }
+        const fmt = 0x77c4;
+        for (let i = 0; i <= 5; i++) setF(8, i, (fmt >> (14 - i)) & 1);
+        setF(8, 7, (fmt >> 8) & 1); setF(8, 8, (fmt >> 7) & 1); setF(7, 8, (fmt >> 6) & 1);
+        for (let i = 9; i < 15; i++) setF(14 - i, 8, (fmt >> (14 - i)) & 1);
+        for (let i = 0; i < 8; i++) setF(8, size - 1 - i, (fmt >> i) & 1);
+        for (let i = 8; i < 15; i++) setF(size - 15 + i, 8, (fmt >> i) & 1);
+        return mat;
+      }
+
+      function renderToCanvas(canvas, text) {
+        const mat = generateMatrix(text), size = mat.length, quiet = 2, total = size + quiet * 2;
+        const px = Math.floor(canvas.width / total), off = Math.floor((canvas.width - px * total) / 2);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#0f172a';
+        for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (mat[r][c]) ctx.fillRect(off + (c + quiet) * px, off + (r + quiet) * px, px, px);
+      }
+      return { renderToCanvas };
+    })();
+
+    /* ======================================================================
+       B. STORAGE & STATE
+       ====================================================================== */
+    const KEY_ACTIVE_TRIP = 'tripsplit_en_active_trip';
+    const KEY_DEVICE_ID   = 'tripsplit_en_device_id';
+    const tripKey = (id) => `tripsplit_en_trip_${id}`;
+
+    let myDeviceId = null;
+    let activeTripId = null;
+    let tripState = null;
+
+    let activeFilter = 'all';
+    let modalPayMode = 'UPI';
+    let modalSplitMode = 'equal'; // 'equal' | 'custom' | 'self'
+    let modalSelectedMembers = new Set();
+    let pendingPinCallback = null;
+
+    let tempSetupMembers = [];
+    let tempSelectedAdminName = null;
+    let pendingInviteData = null;
+    let tempSelectedJoinName = null;
+    let upiModalPayee = null;
+    let upiModalAmount = 0;
+
+    /* ======================================================================
+       C. HELPERS
+       ====================================================================== */
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem(KEY_DEVICE_ID);
+      if (!id) {
+        id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
+        localStorage.setItem(KEY_DEVICE_ID, id);
+      }
+      return id;
+    }
+
+    function generateTripId() {
+      const ch = 'abcdefghjkmnpqrstuvwxyz23456789';
+      let id = '';
+      for (let i = 0; i < 8; i++) id += ch[Math.floor(Math.random() * ch.length)];
+      return id;
+    }
+
+    function hashPin(tripId, name, pin) {
+      const s = `TSEN::${tripId}::${name}::${pin}`;
+      let h1 = 0x811c9dc5, h2 = 0x01000193;
+      for (let i = 0; i < s.length; i++) {
+        const c = s.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 0x01000193);
+        h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36);
+    }
+
+    function saveTripState() {
+      if (!tripState || !tripState.tripId) return;
+      localStorage.setItem(tripKey(tripState.tripId), JSON.stringify(tripState));
+      localStorage.setItem(KEY_ACTIVE_TRIP, tripState.tripId);
+    }
+
+    function loadTripById(id) {
+      try { const r = localStorage.getItem(tripKey(id)); return r ? JSON.parse(r) : null; }
+      catch (e) { return null; }
+    }
+
+    function formatINR(num) {
+      const v = Math.round((Number(num) || 0) * 100) / 100;
+      const dec = Math.abs(v % 1) > 0.001;
+      return '₹' + v.toLocaleString('en-IN', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: 2 });
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' +
+        d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function copyText(text, msg) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(msg || 'Copied!');
+      } catch (e) { showToast('Could not copy text.'); }
+    }
+
+    function encodeB64(obj) {
+      return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function decodeB64(str) {
+      let b = str.trim().replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      return JSON.parse(decodeURIComponent(escape(atob(b))));
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function clearUrlHash() { try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {} }
+
+    function buildEqualSplits(amount, names) {
+      const splits = {};
+      if (!names.length) return splits;
+      const base = Math.floor((amount * 100) / names.length) / 100;
+      let rem = Math.round((amount - base * names.length) * 100);
+      names.forEach(n => {
+        let s = base;
+        if (rem > 0) { s = Math.round((s + 0.01) * 100) / 100; rem--; }
+        splits[n] = s;
+      });
+      return splits;
+    }
+
+    function parseMemberNames(raw) {
+      const seen = new Set();
+      return raw.split(/[\n,]+/).map(s => s.trim()).filter(s => {
+        if (!s) return false;
+        const k = s.toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k); return true;
+      });
+    }
+
+    /* ======================================================================
+       D. ADMIN SETUP FLOW
+       ====================================================================== */
+    function updateSetupMemberCount() {
+      const list = parseMemberNames(document.getElementById('setupMembersInput').value);
+      document.getElementById('setupMemberCountBadge').textContent = `${list.length} members`;
+    }
+
+    function goToAdminStep2() {
+      const tripName = document.getElementById('setupTripName').value.trim();
+      const members = parseMemberNames(document.getElementById('setupMembersInput').value);
+      const err = document.getElementById('adminStep1Err');
+
+      if (!tripName) { err.textContent = 'Please enter a Trip Name.'; err.classList.remove('hidden'); return; }
+      if (members.length < 2) { err.textContent = 'Please enter at least 2 member names.'; err.classList.remove('hidden'); return; }
+
+      err.classList.add('hidden');
+      tempSetupMembers = members;
+      tempSelectedAdminName = null;
+
+      document.getElementById('adminNameGrid').innerHTML = members.map(name => `
+        <button type="button" onclick="selectAdminName('${escapeHtml(name).replace(/'/g, "\\'")}', this)" class="name-btn">${escapeHtml(name)}</button>
+      `).join('');
+
+      document.getElementById('adminStep1').classList.add('hidden');
+      document.getElementById('adminStep2').classList.remove('hidden');
+    }
+
+    function backToAdminStep1() {
+      document.getElementById('adminStep2').classList.add('hidden');
+      document.getElementById('adminStep1').classList.remove('hidden');
+    }
+
+    function selectAdminName(name, btn) {
+      tempSelectedAdminName = name;
+      document.querySelectorAll('#adminNameGrid .name-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+
+    function completeAdminSetup() {
+      const err = document.getElementById('adminStep2Err');
+      const p1 = document.getElementById('adminPin1').value.trim();
+      const p2 = document.getElementById('adminPin2').value.trim();
+      const upi = document.getElementById('adminUpi').value.trim();
+
+      if (!tempSelectedAdminName) { err.textContent = 'Please select your name.'; err.classList.remove('hidden'); return; }
+      if (!/^\d{4}$/.test(p1)) { err.textContent = 'Please enter an exact 4-digit PIN.'; err.classList.remove('hidden'); return; }
+      if (p1 !== p2) { err.textContent = 'PINs do not match.'; err.classList.remove('hidden'); return; }
+
+      const tripId = generateTripId();
+      const tripName = document.getElementById('setupTripName').value.trim();
+      const memberUpis = {};
+      if (upi) memberUpis[tempSelectedAdminName] = upi;
+
+      tripState = {
+        tripId, tripName, adminName: tempSelectedAdminName,
+        members: tempSetupMembers, memberUpis,
+        expenses: [], // ZERO DEMO DATA
+        localIdentity: {
+          name: tempSelectedAdminName, isAdmin: true,
+          pinHash: hashPin(tripId, tempSelectedAdminName, p1)
+        }
+      };
+
+      activeTripId = tripId;
+      saveTripState();
+      enterMainApp();
+      showToast(`"${tripName}" created! Share the Invite Link from the Sync tab.`);
+    }
+
+    /* ======================================================================
+       E. MEMBER JOIN FLOW (#invite=...)
+       ====================================================================== */
+    function showMemberJoinScreen(inv) {
+      pendingInviteData = inv;
+      document.getElementById('joinTripBadge').textContent = `Invite: ${inv.tripName}`;
+      document.getElementById('memberJoinGrid').innerHTML = inv.members.map(name => `
+        <button type="button" onclick="selectJoinMember('${escapeHtml(name).replace(/'/g, "\\'")}')" class="name-btn">${escapeHtml(name)}</button>
+      `).join('');
+      document.getElementById('memberStep1').classList.remove('hidden');
+      document.getElementById('memberStep2').classList.add('hidden');
+      document.getElementById('adminSetupScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('memberJoinScreen').classList.remove('hidden');
+    }
+
+    function selectJoinMember(name) {
+      tempSelectedJoinName = name;
+      document.getElementById('memberSelectedName').textContent = name;
+      document.getElementById('memberPin1').value = '';
+      document.getElementById('memberPin2').value = '';
+      document.getElementById('memberUpi').value = '';
+      document.getElementById('memberStep2Err').classList.add('hidden');
+      document.getElementById('memberStep1').classList.add('hidden');
+      document.getElementById('memberStep2').classList.remove('hidden');
+      document.getElementById('memberPin1').focus();
+    }
+
+    function backToMemberStep1() {
+      document.getElementById('memberStep2').classList.add('hidden');
+      document.getElementById('memberStep1').classList.remove('hidden');
+    }
+
+    function completeMemberJoin() {
+      const err = document.getElementById('memberStep2Err');
+      const p1 = document.getElementById('memberPin1').value.trim();
+      const p2 = document.getElementById('memberPin2').value.trim();
+      const upi = document.getElementById('memberUpi').value.trim();
+
+      if (!/^\d{4}$/.test(p1)) { err.textContent = 'Please enter an exact 4-digit PIN.'; err.classList.remove('hidden'); return; }
+      if (p1 !== p2) { err.textContent = 'PINs do not match.'; err.classList.remove('hidden'); return; }
+
+      const inv = pendingInviteData;
+      const memberUpis = { ...(inv.memberUpis || {}) };
+      if (upi) memberUpis[tempSelectedJoinName] = upi;
+
+      tripState = {
+        tripId: inv.tripId, tripName: inv.tripName, adminName: inv.adminName,
+        members: inv.members, memberUpis,
+        expenses: [], // ZERO DEMO DATA
+        localIdentity: {
+          name: tempSelectedJoinName, isAdmin: false,
+          pinHash: hashPin(inv.tripId, tempSelectedJoinName, p1)
+        }
+      };
+
+      activeTripId = inv.tripId;
+      saveTripState();
+      clearUrlHash();
+      enterMainApp();
+      showToast(`Joined "${inv.tripName}" as ${tempSelectedJoinName} 🔒`);
+    }
+
+    function enterMainApp() {
+      document.getElementById('adminSetupScreen').classList.add('hidden');
+      document.getElementById('memberJoinScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      renderAll();
+    }
+
+    /* ======================================================================
+       F. BALANCES & SMART SETTLEMENT (EXCLUDING SELF EXPENSES)
+       ====================================================================== */
+    function computeBalances() {
+      const map = {};
+      tripState.members.forEach(n => { map[n] = { name: n, paid: 0, share: 0, net: 0 }; });
+
+      let totalGroup = 0;
+      let mySelfTotal = 0;
+      const myName = tripState.localIdentity.name;
+
+      tripState.expenses.filter(e => !e.deleted).forEach(item => {
+        const amt = Number(item.amount) || 0;
+        if (item.isSelf) {
+          if (item.paidBy === myName) mySelfTotal += amt;
+          return; // Completely excluded from group total and settlements
+        }
+        if (item.type === 'settlement') {
+          if (map[item.paidBy]) map[item.paidBy].net += amt;
+          if (map[item.settleTo]) map[item.settleTo].net -= amt;
+        } else {
+          totalGroup += amt;
+          if (map[item.paidBy]) { map[item.paidBy].paid += amt; map[item.paidBy].net += amt; }
+          Object.entries(item.splits || {}).forEach(([m, s]) => {
+            const sv = Number(s) || 0;
+            if (map[m]) { map[m].share += sv; map[m].net -= sv; }
+          });
+        }
+      });
+
+      Object.values(map).forEach(b => {
+        b.paid = Math.round(b.paid * 100) / 100;
+        b.share = Math.round(b.share * 100) / 100;
+        b.net = Math.round(b.net * 100) / 100;
+      });
+
+      return {
+        totalGroup: Math.round(totalGroup * 100) / 100,
+        mySelfTotal: Math.round(mySelfTotal * 100) / 100,
+        balances: map
+      };
+    }
+
+    function computeSmartSettlements(balancesMap) {
+      const debtors = [], creditors = [];
+      Object.values(balancesMap).forEach(b => {
+        if (b.net < -0.5) debtors.push({ name: b.name, amt: -b.net });
+        else if (b.net > 0.5) creditors.push({ name: b.name, amt: b.net });
+      });
+      debtors.sort((a, b) => b.amt - a.amt);
+      creditors.sort((a, b) => b.amt - a.amt);
+
+      const transfers = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const d = debtors[i], c = creditors[j];
+        const amt = Math.round(Math.min(d.amt, c.amt) * 100) / 100;
+        if (amt >= 0.5) transfers.push({ from: d.name, to: c.name, amount: amt });
+        d.amt = Math.round((d.amt - amt) * 100) / 100;
+        c.amt = Math.round((c.amt - amt) * 100) / 100;
+        if (d.amt < 0.5) i++;
+        if (c.amt < 0.5) j++;
+      }
+
+      const myName = tripState.localIdentity.name;
+      transfers.sort((a, b) => ((b.from === myName || b.to === myName) ? 1 : 0) - ((a.from === myName || a.to === myName) ? 1 : 0));
+      return transfers;
+    }
+
+    /* ======================================================================
+       G. RENDER UI
+       ====================================================================== */
+    function renderAll() {
+      if (!tripState) return;
+      renderHeader();
+      renderExpenses();
+      renderSettlements();
+      renderSyncAndGroup();
+    }
+
+    function renderHeader() {
+      const me = tripState.localIdentity;
+      document.getElementById('headerTripName').textContent = tripState.tripName;
+      document.getElementById('headerMemberCount').textContent = tripState.members.length;
+      document.getElementById('headerUserName').textContent = me.name;
+      document.getElementById('heroUserName').textContent = me.name;
+      document.getElementById('headerAdminPill').classList.toggle('hidden', !me.isAdmin);
+
+      const { totalGroup, mySelfTotal, balances } = computeBalances();
+      const myBal = balances[me.name] || { paid: 0, share: 0, net: 0 };
+
+      document.getElementById('statTotalTrip').textContent = formatINR(totalGroup);
+      document.getElementById('statYouPaid').textContent = formatINR(myBal.paid);
+      document.getElementById('statYourShare').textContent = formatINR(myBal.share);
+      document.getElementById('statSelfExpense').textContent = formatINR(mySelfTotal);
+
+      const balEl = document.getElementById('heroBalance');
+      balEl.className = 'sum-balance';
+      if (myBal.net > 0.5) {
+        balEl.textContent = `You get ${formatINR(myBal.net)}`;
+        balEl.classList.add('pos');
+      } else if (myBal.net < -0.5) {
+        balEl.textContent = `You owe ${formatINR(Math.abs(myBal.net))}`;
+        balEl.classList.add('neg');
+      } else {
+        balEl.textContent = 'Settled up ✅';
+        balEl.classList.add('zero');
+      }
+    }
+
+    function renderExpenses() {
+      const container = document.getElementById('expenseList');
+      const myName = tripState.localIdentity.name;
+      const allActive = tripState.expenses
+        .filter(e => !e.deleted && e.type !== 'settlement')
+        .sort((a, b) => b.timestamp - a.timestamp);
+
+      if (allActive.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-ico">🧾</div>
+            <div class="empty-txt">No expenses added yet. Tap + Add Expense below to get started.</div>
+          </div>`;
+        return;
+      }
+
+      let list = allActive;
+      if (activeFilter === 'group') list = allActive.filter(e => !e.isSelf);
+      else if (activeFilter === 'self') list = allActive.filter(e => e.isSelf);
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-txt">${activeFilter === 'self' ? 'No personal expenses added yet.' : 'No expenses in this filter.'}</div>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(exp => {
+        const isOwner = (exp.createdByDeviceId === myDeviceId && exp.paidBy === myName);
+        const modeCls = exp.mode === 'UPI' ? 'badge-upi' : 'badge-cash';
+
+        let splitHtml = '';
+        if (exp.isSelf) {
+          splitHtml = `
+            <div class="exp-split-bar self-bar">
+              <span>💜 Personal Expense (Only Me)</span>
+              <strong>Not Synced</strong>
+            </div>`;
+        } else {
+          const splitNames = Object.keys(exp.splits || {}).filter(n => exp.splits[n] > 0);
+          const splitLbl = splitNames.length === tripState.members.length
+            ? `All ${tripState.members.length} members`
+            : `${splitNames.length} people (${splitNames.slice(0, 3).join(', ')}${splitNames.length > 3 ? '...' : ''})`;
+          const myShare = exp.splits && exp.splits[myName] ? exp.splits[myName] : 0;
+          splitHtml = `
+            <div class="exp-split-bar">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👥 ${escapeHtml(splitLbl)}</span>
+              <strong style="white-space:nowrap;">Your share: ${formatINR(myShare)}</strong>
+            </div>`;
+        }
+
+        return `
+          <div class="card">
+            <div class="exp-top">
+              <div class="exp-title">${escapeHtml(exp.title)}</div>
+              <div class="exp-amt">${formatINR(exp.amount)}</div>
+            </div>
+            <div class="exp-meta">
+              <span>Paid by <strong style="color:var(--text);">${escapeHtml(exp.paidBy)}</strong></span>
+              <span>•</span>
+              <span>${formatTime(exp.timestamp)}</span>
+              <span class="badge ${modeCls}">${escapeHtml(exp.mode)}</span>
+              ${exp.isSelf ? '<span class="badge badge-self">Personal</span>' : ''}
+              ${!exp.isSelf && exp.splitType === 'custom' ? '<span class="badge badge-custom">Custom</span>' : ''}
+            </div>
+            ${splitHtml}
+            <div class="exp-actions">
+              ${isOwner ? `
+                <span style="font-size:11px; font-weight:700; color:var(--accent-dark);">✓ Added by you</span>
+                <div style="display:flex; gap:6px;">
+                  <button onclick="requestPinForEdit('${exp.id}')" class="btn-sm btn-edit">✏️ Edit</button>
+                  <button onclick="requestPinForDelete('${exp.id}')" class="btn-sm btn-del">🗑️ Delete</button>
+                </div>
+              ` : `
+                <span class="badge badge-ro">Read-Only 🔒</span>
+                <span style="font-size:10px; color:var(--muted);">Owner: ${escapeHtml(exp.paidBy)}</span>
+              `}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderSettlements() {
+      const { balances } = computeBalances();
+      const transfers = computeSmartSettlements(balances);
+      const myName = tripState.localIdentity.name;
+      const container = document.getElementById('settlementList');
+
+      if (!transfers.length) {
+        container.innerHTML = `<div style="text-align:center; padding:18px; color:var(--muted); font-size:13px; font-weight:700;">✅ All group balances are settled!</div>`;
+      } else {
+        container.innerHTML = transfers.map(t => {
+          const isMePay = t.from === myName, isMeGet = t.to === myName;
+          const cls = isMePay ? 'me-pay' : (isMeGet ? 'me-get' : '');
+          const sFrom = escapeHtml(t.from).replace(/'/g, "\\'");
+          const sTo = escapeHtml(t.to).replace(/'/g, "\\'");
+          return `
+            <div class="stl-item ${cls}">
+              <div class="stl-top">
+                <div class="stl-names">
+                  ${escapeHtml(t.from)}${isMePay ? ' (You)' : ''}
+                  <span style="color:var(--primary); margin:0 4px;">➔</span>
+                  ${escapeHtml(t.to)}${isMeGet ? ' (You)' : ''}
+                </div>
+                <div class="stl-amt ${isMePay ? 'pay' : 'get'}">${formatINR(t.amount)}</div>
+              </div>
+              <div class="grid-2">
+                <button onclick="openUpiModal('${sTo}', ${t.amount})" class="btn btn-primary" style="font-size:12px; padding:8px;">📱 Pay via UPI</button>
+                <button onclick="requestMarkAsPaid('${sFrom}', '${sTo}', ${t.amount})" class="btn btn-outline-green" style="font-size:12px; padding:8px;">✅ Mark as Paid</button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      const history = tripState.expenses.filter(e => !e.deleted && e.type === 'settlement').sort((a, b) => b.timestamp - a.timestamp);
+      const histEl = document.getElementById('paidHistoryList');
+      if (!history.length) {
+        histEl.innerHTML = `<p style="font-size:12px; color:var(--muted); text-align:center; padding:10px;">No settled payments recorded yet.</p>`;
+      } else {
+        histEl.innerHTML = history.map(s => `
+          <div class="hist-item">
+            <div>
+              <div style="font-weight:800;">${escapeHtml(s.paidBy)} ➔ ${escapeHtml(s.settleTo)}</div>
+              <div style="font-size:10px; color:var(--muted);">${formatTime(s.timestamp)}</div>
+            </div>
+            <div style="font-weight:800; color:var(--accent-dark);">${formatINR(s.amount)} ✓</div>
+          </div>`).join('');
+      }
+    }
+
+    function renderSyncAndGroup() {
+      const me = tripState.localIdentity;
+      document.getElementById('adminControlsCard').classList.toggle('hidden', !me.isAdmin);
+      document.getElementById('groupTripIdBadge').textContent = `ID: ${tripState.tripId}`;
+
+      const { balances } = computeBalances();
+      const listEl = document.getElementById('groupMembersList');
+      listEl.innerHTML = tripState.members.map((name, idx) => {
+        const b = balances[name] || { paid: 0, share: 0, net: 0 };
+        const upi = (tripState.memberUpis && tripState.memberUpis[name]) || '';
+        const netColor = b.net > 0.5 ? 'var(--accent-dark)' : (b.net < -0.5 ? 'var(--danger)' : 'var(--muted)');
+        return `
+          <div style="background:#f8fafc; border:1px solid var(--border); border-radius:12px; padding:9px 11px; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div style="font-size:13px; font-weight:800;">
+                ${idx + 1}. ${escapeHtml(name)}
+                ${name === me.name ? '<span style="color:var(--primary); font-size:11px;">(You)</span>' : ''}
+                ${name === tripState.adminName ? '<span class="badge" style="background:#fef3c7; color:#92400e; margin-left:4px;">Admin</span>' : ''}
+              </div>
+              <div style="font-size:13px; font-weight:800; color:${netColor};">${b.net > 0.5 ? '+' : ''}${formatINR(b.net)}</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:11px; color:var(--muted); margin-top:4px;">
+              <span>Paid: <strong>${formatINR(b.paid)}</strong> • Share: <strong>${formatINR(b.share)}</strong></span>
+              <span style="color:${upi ? 'var(--primary)' : '#94a3b8'}; font-weight:700; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                ${upi ? escapeHtml(upi) : 'No UPI'}
+              </span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    /* ======================================================================
+       H. NAVIGATION & FILTERS
+       ====================================================================== */
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.getElementById('fabAdd').style.display = (tab === 'expenses' || tab === 'settle') ? 'flex' : 'none';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setFilter(f, btn) {
+      activeFilter = f;
+      document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderExpenses();
+    }
+
+    /* ======================================================================
+       I. ADD / EDIT EXPENSE (Equal, Custom, Self Expense)
+       ====================================================================== */
+    function openAddExpenseModal(editExp = null) {
+      const myName = tripState.localIdentity.name;
+      document.getElementById('modalLockedPayerBadge').textContent = `🔒 ${myName}`;
+      document.getElementById('totalMemberCountModal').textContent = tripState.members.length;
+
+      if (editExp) {
+        document.getElementById('expenseModalTitle').textContent = 'Edit Expense';
+        document.getElementById('editExpenseId').value = editExp.id;
+        document.getElementById('expAmount').value = editExp.amount;
+        document.getElementById('expTitle').value = editExp.title;
+        setPayMode(editExp.mode || 'UPI');
+        if (editExp.isSelf) {
+          modalSelectedMembers = new Set(tripState.members);
+          setSplitMode('self');
+        } else {
+          modalSelectedMembers = new Set(Object.keys(editExp.splits || {}).filter(n => editExp.splits[n] > 0));
+          setSplitMode(editExp.splitType || 'equal');
+          renderMemberChips();
+          if (editExp.splitType === 'custom') renderCustomSplitInputs(editExp.splits);
+        }
+      } else {
+        document.getElementById('expenseModalTitle').textContent = 'Add Expense';
+        document.getElementById('editExpenseId').value = '';
+        document.getElementById('expAmount').value = '';
+        document.getElementById('expTitle').value = '';
+        setPayMode('UPI');
+        modalSelectedMembers = new Set(tripState.members);
+        setSplitMode('equal');
+        renderMemberChips();
+      }
+      updateSplitPreview();
+      document.getElementById('expenseModal').classList.remove('hidden');
+    }
+
+    function quickFill(cat) {
+      document.getElementById('expTitle').value = cat;
+      document.getElementById('expAmount').focus();
+    }
+
+    function setPayMode(mode) {
+      modalPayMode = mode;
+      document.getElementById('modeUPI').classList.toggle('active', mode === 'UPI');
+      document.getElementById('modeCash').classList.toggle('active', mode !== 'UPI');
+    }
+
+    function setSplitMode(mode) {
+      modalSplitMode = mode;
+      document.getElementById('splitEqualBtn').className = 'seg-btn' + (mode === 'equal' ? ' active' : '');
+      document.getElementById('splitCustomBtn').className = 'seg-btn' + (mode === 'custom' ? ' active' : '');
+      document.getElementById('splitSelfBtn').className = 'seg-btn' + (mode === 'self' ? ' active-self' : '');
+
+      const isSelf = (mode === 'self');
+      document.getElementById('selfExpenseInfoBox').classList.toggle('hidden', !isSelf);
+      document.getElementById('groupSplitSection').classList.toggle('hidden', isSelf);
+
+      if (!isSelf) {
+        document.getElementById('equalPreviewBox').classList.toggle('hidden', mode !== 'equal');
+        document.getElementById('customSplitWrap').classList.toggle('hidden', mode !== 'custom');
+        renderMemberChips();
+        if (mode === 'custom') renderCustomSplitInputs();
+        updateSplitPreview();
+      }
+    }
+
+    function renderMemberChips() {
+      document.getElementById('memberChipsGrid').innerHTML = tripState.members.map(name => {
+        const sel = modalSelectedMembers.has(name);
+        const safe = escapeHtml(name).replace(/'/g, "\\'");
+        return `<button type="button" onclick="toggleMemberChip('${safe}')" class="chip ${sel ? 'selected' : ''}">${sel ? '✓ ' : ''}${escapeHtml(name)}</button>`;
+      }).join('');
+      document.getElementById('selectedCount').textContent = modalSelectedMembers.size;
+    }
+
+    function toggleMemberChip(name) {
+      if (modalSelectedMembers.has(name)) modalSelectedMembers.delete(name);
+      else modalSelectedMembers.add(name);
+      renderMemberChips();
+      if (modalSplitMode === 'custom') renderCustomSplitInputs();
+      updateSplitPreview();
+    }
+
+    function selectAllMembers() {
+      modalSelectedMembers = new Set(tripState.members);
+      renderMemberChips();
+      if (modalSplitMode === 'custom') renderCustomSplitInputs();
+      updateSplitPreview();
+    }
+
+    function clearAllMembers() {
+      modalSelectedMembers.clear();
+      renderMemberChips();
+      if (modalSplitMode === 'custom') renderCustomSplitInputs();
+      updateSplitPreview();
+    }
+
+    function renderCustomSplitInputs(existing = null) {
+      const list = document.getElementById('customSplitList');
+      const amt = parseFloat(document.getElementById('expAmount').value) || 0;
+      const names = Array.from(modalSelectedMembers);
+      const def = names.length ? Math.round((amt / names.length) * 100) / 100 : 0;
+
+      if (!names.length) {
+        list.innerHTML = '<p style="font-size:12px; color:var(--muted); text-align:center; padding:8px;">Select at least 1 member</p>';
+        validateCustomSplit();
+        return;
+      }
+      list.innerHTML = names.map(name => {
+        const v = existing && existing[name] !== undefined ? existing[name] : def;
+        return `
+          <div class="custom-row">
+            <span style="font-size:12px; font-weight:700;">${escapeHtml(name)}</span>
+            <input type="number" step="0.01" min="0" data-mname="${escapeHtml(name)}" value="${v}" oninput="validateCustomSplit()" class="custom-amt-inp" />
+          </div>`;
+      }).join('');
+      validateCustomSplit();
+    }
+
+    function updateSplitPreview() {
+      if (modalSplitMode === 'self') return;
+      const amt = parseFloat(document.getElementById('expAmount').value) || 0;
+      if (modalSplitMode === 'equal') {
+        const per = modalSelectedMembers.size > 0 ? amt / modalSelectedMembers.size : 0;
+        document.getElementById('equalPerPersonVal').textContent = `${formatINR(per)} / person`;
+      } else {
+        validateCustomSplit();
+      }
+    }
+
+    function validateCustomSplit() {
+      const amt = parseFloat(document.getElementById('expAmount').value) || 0;
+      let sum = 0;
+      document.querySelectorAll('.custom-amt-inp').forEach(inp => sum += parseFloat(inp.value) || 0);
+      const diff = Math.round((amt - sum) * 100) / 100;
+      const bar = document.getElementById('customStatusBar');
+      const txt = document.getElementById('customStatusText');
+      const diffEl = document.getElementById('customStatusDiff');
+
+      if (Math.abs(diff) <= 0.05) {
+        bar.className = 'info-box info-green';
+        txt.textContent = 'Exact match ✓';
+        diffEl.textContent = formatINR(sum);
+        return true;
+      }
+      bar.className = 'info-box info-red';
+      txt.textContent = diff > 0 ? 'Remaining:' : 'Exceeded by:';
+      diffEl.textContent = formatINR(Math.abs(diff));
+      return false;
+    }
+
+    function saveExpense() {
+      const amount = parseFloat(document.getElementById('expAmount').value);
+      const title = document.getElementById('expTitle').value.trim();
+      const editId = document.getElementById('editExpenseId').value;
+      const myName = tripState.localIdentity.name;
+
+      if (!amount || amount <= 0) { showToast('Please enter a valid amount (₹).'); return; }
+      if (!title) { showToast('Please enter a description or tap a category.'); return; }
+
+      const isSelf = (modalSplitMode === 'self');
+      let splits = {};
+
+      if (!isSelf) {
+        if (modalSelectedMembers.size === 0) { showToast('Select at least 1 member.'); return; }
+        if (modalSplitMode === 'equal') {
+          splits = buildEqualSplits(amount, Array.from(modalSelectedMembers));
+        } else {
+          if (!validateCustomSplit()) { showToast('Custom split total must equal ' + formatINR(amount)); return; }
+          document.querySelectorAll('.custom-amt-inp').forEach(inp => {
+            const v = Math.round((parseFloat(inp.value) || 0) * 100) / 100;
+            if (v > 0) splits[inp.dataset.mname] = v;
+          });
+        }
+      }
+
+      const now = Date.now();
+      if (editId) {
+        const idx = tripState.expenses.findIndex(e => e.id === editId);
+        if (idx !== -1 && tripState.expenses[idx].createdByDeviceId === myDeviceId && tripState.expenses[idx].paidBy === myName) {
+          tripState.expenses[idx] = {
+            ...tripState.expenses[idx],
+            title, amount: Math.round(amount * 100) / 100, mode: modalPayMode,
+            isSelf, splitType: modalSplitMode, splits, updatedAt: now
+          };
+          showToast('Expense updated!');
+        }
+      } else {
+        tripState.expenses.push({
+          id: 'exp_' + now + '_' + Math.random().toString(36).slice(2, 7),
+          type: 'expense',
+          title, amount: Math.round(amount * 100) / 100,
+          paidBy: myName, createdByDeviceId: myDeviceId,
+          mode: modalPayMode, isSelf, splitType: modalSplitMode, splits,
+          timestamp: now, updatedAt: now, deleted: false
+        });
+        showToast(isSelf ? 'Personal expense saved 💜' : 'Group expense added! Share via Sync tab.');
+      }
+
+      saveTripState();
+      closeModal('expenseModal');
+      renderAll();
+    }
+
+    /* ======================================================================
+       J. PIN VERIFICATION & ACTIONS
+       ====================================================================== */
+    function openPinVerifyModal(title, desc, onSuccess) {
+      document.getElementById('pinVerifyTitle').textContent = title;
+      document.getElementById('pinVerifyDesc').textContent = desc;
+      document.getElementById('pinVerifyInput').value = '';
+      document.getElementById('pinVerifyError').classList.add('hidden');
+      pendingPinCallback = onSuccess;
+      document.getElementById('pinVerifyModal').classList.remove('hidden');
+      document.getElementById('pinVerifyInput').focus();
+    }
+
+    function submitPinVerification() {
+      const pin = document.getElementById('pinVerifyInput').value.trim();
+      const err = document.getElementById('pinVerifyError');
+      const me = tripState.localIdentity;
+      if (!/^\d{4}$/.test(pin) || hashPin(tripState.tripId, me.name, pin) !== me.pinHash) {
+        err.textContent = 'Incorrect 4-digit PIN!';
+        err.classList.remove('hidden');
+        return;
+      }
+      closeModal('pinVerifyModal');
+      if (pendingPinCallback) { const cb = pendingPinCallback; pendingPinCallback = null; cb(); }
+    }
+
+    function requestPinForEdit(expId) {
+      const exp = tripState.expenses.find(e => e.id === expId);
+      if (!exp || exp.createdByDeviceId !== myDeviceId || exp.paidBy !== tripState.localIdentity.name) return;
+      openPinVerifyModal('Enter PIN to Edit', `Edit "${exp.title}"?`, () => openAddExpenseModal(exp));
+    }
+
+    function requestPinForDelete(expId) {
+      const exp = tripState.expenses.find(e => e.id === expId);
+      if (!exp || exp.createdByDeviceId !== myDeviceId || exp.paidBy !== tripState.localIdentity.name) return;
+      openPinVerifyModal('Enter PIN to Delete', `Delete "${exp.title}" (${formatINR(exp.amount)})?`, () => {
+        exp.deleted = true; exp.updatedAt = Date.now();
+        saveTripState(); renderAll(); showToast('Expense deleted.');
+      });
+    }
+
+    function requestMarkAsPaid(fromName, toName, amount) {
+      openPinVerifyModal('Confirm Payment', `Mark ${fromName} ➔ ${toName} (${formatINR(amount)}) as Paid?`, () => {
+        const now = Date.now();
+        tripState.expenses.push({
+          id: 'stl_' + now + '_' + Math.random().toString(36).slice(2, 7),
+          type: 'settlement', title: `Settled: ${fromName} ➔ ${toName}`,
+          amount: Math.round(amount * 100) / 100,
+          paidBy: fromName, settleTo: toName, createdByDeviceId: myDeviceId,
+          isSelf: false, timestamp: now, updatedAt: now, deleted: false
+        });
+        saveTripState(); renderAll(); showToast('Payment marked as Paid ✅');
+      });
+    }
+
+    /* Edit My UPI Modal */
+    function openEditMyUpiModal() {
+      const myName = tripState.localIdentity.name;
+      document.getElementById('myUpiModalInput').value = (tripState.memberUpis && tripState.memberUpis[myName]) || '';
+      document.getElementById('editMyUpiModal').classList.remove('hidden');
+    }
+
+    function saveMyUpiFromModal() {
+      const val = document.getElementById('myUpiModalInput').value.trim();
+      closeModal('editMyUpiModal');
+      openPinVerifyModal('Save My UPI ID', `Update UPI ID to: ${val || '(empty)'}`, () => {
+        if (!tripState.memberUpis) tripState.memberUpis = {};
+        tripState.memberUpis[tripState.localIdentity.name] = val;
+        saveTripState(); renderSyncAndGroup();
+        showToast('UPI ID saved! It will auto-sync when you share a Sync link.');
+      });
+    }
+
+    /* ======================================================================
+       K. OFFLINE UPI QR MODAL
+       ====================================================================== */
+    function openUpiModal(payeeName, amount) {
+      upiModalPayee = payeeName;
+      upiModalAmount = amount;
+      const savedUpi = (tripState.memberUpis && tripState.memberUpis[payeeName]) || '';
+      document.getElementById('upiPayeeName').textContent = payeeName;
+      document.getElementById('upiPayAmount').textContent = formatINR(amount);
+      document.getElementById('upiModalIdInput').value = savedUpi;
+      refreshUpiModalQrAndLink(savedUpi);
+      document.getElementById('upiModal').classList.remove('hidden');
+    }
+
+    function savePayeeUpiFromModal() {
+      const upi = document.getElementById('upiModalIdInput').value.trim();
+      if (!tripState.memberUpis) tripState.memberUpis = {};
+      tripState.memberUpis[upiModalPayee] = upi;
+      saveTripState(); refreshUpiModalQrAndLink(upi); renderSyncAndGroup();
+      showToast(`Saved UPI ID for ${upiModalPayee}.`);
+    }
+
+    function refreshUpiModalQrAndLink(upiId) {
+      const canvas = document.getElementById('upiQrCanvas');
+      const hint = document.getElementById('upiQrHint');
+      const linkBtn = document.getElementById('upiDirectAppLink');
+      const alertBox = document.getElementById('upiMissingAlert');
+
+      if (!upiId) {
+        alertBox.classList.remove('hidden');
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#64748b'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('No UPI ID Found', canvas.width / 2, canvas.height / 2 - 4);
+        ctx.fillText('Enter UPI ID above', canvas.width / 2, canvas.height / 2 + 14);
+        hint.textContent = 'Payee has not added a UPI ID yet';
+        linkBtn.href = '#';
+        linkBtn.onclick = (e) => { e.preventDefault(); showToast('Please enter a UPI ID first.'); };
+        return;
+      }
+
+      alertBox.classList.add('hidden');
+      const uri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiModalPayee)}&am=${upiModalAmount}&cu=INR&tn=TripSplit`;
+      OfflineQR.renderToCanvas(canvas, uri);
+      hint.textContent = `Scan with GPay / PhonePe / Paytm (${upiId})`;
+      linkBtn.href = uri;
+      linkBtn.onclick = null;
+    }
+
+    function copyUpiIdFromModal() {
+      const u = document.getElementById('upiModalIdInput').value.trim();
+      if (!u) { showToast('UPI ID is empty.'); return; }
+      copyText(u, 'UPI ID copied!');
+    }
+    function copyUpiAmountFromModal() {
+      copyText(String(upiModalAmount), `Amount ${formatINR(upiModalAmount)} copied!`);
+    }
+
+    /* ======================================================================
+       L. ENGLISH WHATSAPP SUMMARY
+       ====================================================================== */
+    function buildWhatsAppSummaryText() {
+      const { totalGroup, balances } = computeBalances();
+      const transfers = computeSmartSettlements(balances);
+      const avg = tripState.members.length ? totalGroup / tripState.members.length : 0;
+
+      let txt = `🧳 *${tripState.tripName} — Expense Summary (TripSplit)*\n`;
+      txt += `💰 Total Group Spend: *${formatINR(totalGroup)}* | Per Person Avg: *${formatINR(avg)}*\n\n`;
+      txt += `👥 *Member Breakdown:*\n`;
+      tripState.members.forEach(n => {
+        const b = balances[n];
+        txt += `• ${n}: Paid ${formatINR(b.paid)} | Share ${formatINR(b.share)}\n`;
+      });
+      txt += `\n⚡ *Pending Settlements:*\n`;
+      if (!transfers.length) txt += `✅ Everyone is settled up!\n`;
+      else transfers.forEach((t, i) => { txt += `${i + 1}. ${t.from} ➔ ${t.to}: *${formatINR(t.amount)}*\n`; });
+      return txt;
+    }
+    function copyWhatsAppSummary() { copyText(buildWhatsAppSummaryText(), 'WhatsApp summary copied!'); }
+    function shareWhatsAppSummary() { window.open(`https://wa.me/?text=${encodeURIComponent(buildWhatsAppSummaryText())}`, '_blank'); }
+
+    /* ======================================================================
+       M. ADMIN INVITE, EDIT MEMBERS & WHATSAPP SYNC (EXCLUDING SELF EXPENSES)
+       ====================================================================== */
+    function getInviteLink() {
+      const payload = {
+        tripId: tripState.tripId,
+        tripName: tripState.tripName,
+        members: tripState.members,
+        adminName: tripState.adminName,
+        memberUpis: tripState.memberUpis || {}
+      };
+      return `${window.location.href.split('#')[0]}#invite=${encodeB64(payload)}`;
+    }
+    function copyInviteLink() { copyText(getInviteLink(), 'Invite link copied!'); }
+    function shareInviteWhatsApp() {
+      const msg = `🧳 Join *${tripState.tripName}* on TripSplit! Open this link and select your name:\n${getInviteLink()}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function openAdminEditMembersModal() {
+      if (!tripState.localIdentity.isAdmin) return;
+      document.getElementById('adminEditMembersTextarea').value = tripState.members.join(', ');
+      document.getElementById('adminEditMembersModal').classList.remove('hidden');
+    }
+    function saveAdminEditedMembers() {
+      if (!tripState.localIdentity.isAdmin) return;
+      const parsed = parseMemberNames(document.getElementById('adminEditMembersTextarea').value);
+      if (parsed.length < 2) { showToast('At least 2 members are required.'); return; }
+      if (!parsed.includes(tripState.adminName)) parsed.unshift(tripState.adminName);
+      tripState.members = parsed;
+      saveTripState(); closeModal('adminEditMembersModal'); renderAll();
+      showToast('Member list updated!');
+    }
+
+    function getSyncPayload() {
+      // Strictly exclude Personal / Self expenses (isSelf === true)
+      const groupOnly = tripState.expenses.filter(e => !e.isSelf);
+      return {
+        tripId: tripState.tripId,
+        tripName: tripState.tripName,
+        members: tripState.members,
+        memberUpis: tripState.memberUpis || {},
+        expenses: groupOnly
+      };
+    }
+    function getSyncLink() { return `${window.location.href.split('#')[0]}#sync=${encodeB64(getSyncPayload())}`; }
+    function copySyncLink() { copyText(getSyncLink(), 'Sync link copied!'); }
+    function copySyncCode() { copyText(encodeB64(getSyncPayload()), 'Sync code copied!'); }
+    function shareSyncWhatsApp() {
+      const { totalGroup } = computeBalances();
+      const msg = `🔄 *${tripState.tripName}* Sync Update (Group Total: ${formatINR(totalGroup)})\nUpdated by ${tripState.localIdentity.name}.\nOpen this link to merge latest expenses & UPI IDs:\n${getSyncLink()}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function handleManualSyncImport() {
+      const raw = document.getElementById('syncPasteInput').value.trim();
+      if (!raw) { showToast('Please paste a sync link or code first.'); return; }
+      let code = raw;
+      const idx = raw.indexOf('#sync=');
+      if (idx !== -1) code = raw.slice(idx + 6).split(/\s/)[0];
+      if (mergeSyncCode(code)) document.getElementById('syncPasteInput').value = '';
+    }
+
+    function mergeSyncCode(code) {
+      try {
+        const inc = decodeB64(code);
+        if (!inc || !inc.tripId || !Array.isArray(inc.expenses)) throw new Error('Invalid');
+        if (!tripState || inc.tripId !== tripState.tripId) {
+          showToast('This sync link belongs to a different trip!');
+          return false;
+        }
+
+        if (Array.isArray(inc.members)) {
+          inc.members.forEach(m => { if (!tripState.members.includes(m)) tripState.members.push(m); });
+        }
+
+        let newUpis = 0;
+        if (inc.memberUpis) {
+          if (!tripState.memberUpis) tripState.memberUpis = {};
+          Object.entries(inc.memberUpis).forEach(([k, v]) => {
+            if (v && k !== tripState.localIdentity.name && tripState.memberUpis[k] !== v) {
+              tripState.memberUpis[k] = v;
+              newUpis++;
+            }
+          });
+        }
+
+        const myName = tripState.localIdentity.name;
+        const localMap = new Map(tripState.expenses.map(e => [e.id, e]));
+        let newCount = 0, updCount = 0;
+
+        inc.expenses.forEach(item => {
+          if (item.isSelf) return; // Never import personal expenses
+          const existing = localMap.get(item.id);
+          if (!existing) {
+            if (item.type !== 'settlement' && item.paidBy === myName && item.createdByDeviceId !== myDeviceId) return;
+            localMap.set(item.id, item);
+            newCount++;
+          } else {
+            if (existing.createdByDeviceId === myDeviceId && existing.paidBy === myName) return;
+            if ((item.updatedAt || 0) > (existing.updatedAt || 0)) {
+              localMap.set(item.id, item);
+              updCount++;
+            }
+          }
+        });
+
+        tripState.expenses = Array.from(localMap.values());
+        saveTripState();
+        renderAll();
+
+        if (newCount === 0 && updCount === 0 && newUpis === 0) showToast('Your data is already up to date!');
+        else showToast(`Synced! (+${newCount} new, ${updCount} updated, ${newUpis} UPI IDs)`);
+        return true;
+      } catch (e) {
+        showToast('Invalid sync link or code.');
+        return false;
+      }
+    }
+
+    /* ======================================================================
+       N. BOOTSTRAP & HASH ROUTING
+       ====================================================================== */
+    function handleHashOnLoad() {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#invite=')) {
+        try {
+          const inv = decodeB64(hash.slice(8));
+          if (inv && inv.tripId && Array.isArray(inv.members)) {
+            const existing = loadTripById(inv.tripId);
+            if (existing && existing.localIdentity) {
+              tripState = existing; activeTripId = inv.tripId;
+              localStorage.setItem(KEY_ACTIVE_TRIP, activeTripId);
+              clearUrlHash(); enterMainApp();
+              showToast(`Welcome back to ${tripState.tripName}!`);
+              return;
+            }
+            showMemberJoinScreen(inv);
+            return;
+          }
+        } catch (e) { showToast('Invalid invite link.'); }
+      }
+
+      activeTripId = localStorage.getItem(KEY_ACTIVE_TRIP);
+      if (activeTripId) tripState = loadTripById(activeTripId);
+
+      if (hash.startsWith('#sync=') && tripState && tripState.localIdentity) {
+        const code = hash.slice(6);
+        enterMainApp(); mergeSyncCode(code); clearUrlHash();
+        return;
+      }
+
+      if (tripState && tripState.localIdentity) enterMainApp();
+      else document.getElementById('adminSetupScreen').classList.remove('hidden');
+    }
+
+    window.addEventListener('hashchange', () => {
+      const hash = window.location.hash || '';
+      if (hash.startsWith('#sync=') && tripState && tripState.localIdentity) {
+        mergeSyncCode(hash.slice(6)); clearUrlHash();
+      } else if (hash.startsWith('#invite=')) {
+        handleHashOnLoad();
+      }
+    });
+
+    window.onload = function () {
+      myDeviceId = getOrCreateDeviceId();
+      handleHashOnLoad();
+    };
+  </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
